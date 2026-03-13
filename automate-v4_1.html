@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoMate — Calculez combien vous perdez chaque mois sans IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#07090B;--ink2:#0D1117;--ink3:#131920;--ink4:#1A2228;
+  --c:#2EC9C9;--l:#9ED83A;
+  --cdim:rgba(46,201,201,.1);--ldim:rgba(158,216,58,.08);
+  --wire:rgba(255,255,255,.07);--wire2:rgba(255,255,255,.13);
+  --tx:#D8E6EE;--fog:#647D8A;
+  --g:linear-gradient(135deg,#2EC9C9,#9ED83A);
+  --sh:0 0 0 1px rgba(46,201,201,.3),0 6px 28px rgba(46,201,201,.2);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--ink);color:var(--tx);font-family:'Instrument Sans',sans-serif;line-height:1.65;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity:.018;mix-blend-mode:overlay;}
+h1,h2,h3,h4{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.022em;line-height:1.1;}
+a{text-decoration:none;color:inherit;}
+
+.wrap{max-width:1140px;margin:0 auto;padding:0 48px;}
+@media(max-width:768px){.wrap{padding:0 20px;}}
+
+/* REVEAL */
+.sr{opacity:0;transform:translateY(20px);transition:opacity .6s cubic-bezier(.16,1,.3,1),transform .6s cubic-bezier(.16,1,.3,1);}
+.sr.on{opacity:1;transform:none;}
+.d1{transition-delay:.07s;}.d2{transition-delay:.14s;}.d3{transition-delay:.21s;}.d4{transition-delay:.28s;}
+
+/* PILL */
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:20px;
+  font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--c);border:1px solid rgba(46,201,201,.2);background:var(--cdim);}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--l);animation:blink 2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;font-family:'Bricolage Grotesque',sans-serif;
+  font-weight:700;border:none;cursor:pointer;transition:all .22s cubic-bezier(.16,1,.3,1);text-decoration:none;}
+.cta{background:var(--g);color:var(--ink);padding:16px 36px;font-size:16px;border-radius:12px;box-shadow:var(--sh);}
+.cta:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 0 0 1px rgba(46,201,201,.5),0 14px 40px rgba(46,201,201,.3);}
+.cta.xl{font-size:18px;padding:19px 48px;}
+.cta-ghost{background:transparent;color:var(--fog);font-size:14px;padding:0;border:none;cursor:pointer;}
+.cta-ghost:hover{color:var(--tx);}
+
+/* ───────────── NAV ───────────── */
+#nav{position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 48px;background:rgba(7,9,11,.9);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--wire);transition:padding .25s;}
+#nav.compact{padding:12px 48px;}
+.logo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:20px;}
+.logo .a{color:var(--c);}.logo .b{color:var(--l);}
+.nav-mid{display:flex;align-items:center;gap:6px;
+  background:rgba(158,216,58,.07);border:1px solid rgba(158,216,58,.18);
+  padding:7px 14px;border-radius:8px;font-size:13px;color:var(--l);font-weight:600;}
+.nav-mid .nd{width:7px;height:7px;border-radius:50%;background:var(--l);animation:blink 1.6s ease-in-out infinite;}
+.nav-right{display:flex;gap:10px;align-items:center;}
+@media(max-width:860px){.nav-mid{display:none;}}
+
+/* ───────────── PROGRESS ───────────── */
+#bar{position:fixed;top:0;left:0;z-index:300;height:2px;background:var(--g);width:0;transition:width .1s;}
+
+/* ───────────── SECTION 1: HERO ─────────────
+   V3 CHANGES:
+   • Titre = question + chiffre personnel (pas assertion)
+   • Le calculateur monte dans le hero (above the fold)
+   • CTA = bénéfice immédiat, pas "réserver"
+   • Suppression de la barre de stats (duplique le calculateur)
+   • Preuve sociale plus spécifique (secteur + chiffre résultat)
+─────────────────────────────────────────── */
+#hero{min-height:100vh;display:flex;align-items:center;padding-top:72px;position:relative;overflow:hidden;}
+.hero-bg{position:absolute;inset:0;
+  background:radial-gradient(ellipse 55% 65% at 70% 30%,rgba(46,201,201,.055),transparent 65%),
+             radial-gradient(ellipse 40% 40% at 8% 75%,rgba(158,216,58,.04),transparent 55%);}
+.hero-grid{position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);
+  background-size:52px 52px;
+  mask-image:radial-gradient(ellipse 85% 85% at 50% 50%,black,transparent);}
+
+.hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;}
+
+/* Hero left */
+.hero-sp{display:flex;align-items:center;gap:10px;margin-bottom:28px;}
+.sp-avs{display:flex;}
+.sp-av{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:var(--c);margin-left:-7px;background:var(--ink3);}
+.sp-av:first-child{margin-left:0;}
+.sp-txt{font-size:13px;color:var(--fog);}
+.sp-txt b{color:var(--l);}
+
+h1.h1{font-size:clamp(36px,4.8vw,64px);font-weight:800;margin-bottom:18px;max-width:640px;}
+.h1-grad{background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-proof{font-size:13px;color:var(--l);font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:20px;}
+.hero-proof::before{content:'✓';}
+.hero-desc{font-size:17px;color:var(--fog);max-width:480px;margin-bottom:36px;line-height:1.7;}
+
+.hero-cta-wrap{display:flex;flex-direction:column;gap:10px;}
+.hero-cta-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.micro-gs{display:flex;gap:18px;flex-wrap:wrap;}
+.micro-g{font-size:12px;color:var(--fog);display:flex;align-items:center;gap:5px;}
+.micro-g::before{content:'✓';color:var(--l);font-size:11px;}
+
+/* Hero right = calculateur inline */
+.calc-hero{background:var(--ink2);border:1px solid var(--wire2);border-radius:20px;padding:32px;position:relative;overflow:hidden;}
+.calc-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--g);}
+.calc-h{font-family:'Bricolage Grotesque',sans-serif;font-size:17px;font-weight:700;margin-bottom:4px;}
+.calc-sh{font-size:13px;color:var(--fog);margin-bottom:24px;}
+.calc-field{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;}
+.calc-field label{font-size:12px;font-weight:600;color:var(--fog);display:flex;justify-content:space-between;}
+.calc-field label b{color:var(--c);}
+.sl{width:100%;-webkit-appearance:none;height:4px;border-radius:2px;background:var(--ink4);outline:none;cursor:pointer;}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--c);cursor:pointer;border:3px solid var(--ink2);box-shadow:0 0 8px rgba(46,201,201,.4);}
+.calc-output{background:var(--ink3);border-radius:12px;padding:20px;text-align:center;margin-bottom:16px;border:1px solid var(--wire);}
+.calc-loss-label{font-size:12px;color:var(--fog);margin-bottom:4px;}
+.calc-loss{font-family:'Bricolage Grotesque',sans-serif;font-size:44px;font-weight:800;line-height:1;background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.calc-loss-sub{font-size:12px;color:var(--fog);margin-top:4px;}
+.calc-save{background:rgba(158,216,58,.07);border:1px solid rgba(158,216,58,.18);border-radius:8px;
+  padding:10px 14px;font-size:13px;color:var(--l);font-weight:600;margin-bottom:16px;text-align:center;}
+
+/* ───────────── SECTION 1b: LOGOS ───────────── */
+#logos{background:var(--ink2);border-top:1px solid var(--wire);border-bottom:1px solid var(--wire);padding:22px 0;}
+.logos-wrap{display:flex;align-items:center;gap:0;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.logos-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--fog);white-space:nowrap;}
+.logos-items{display:flex;gap:28px;flex-wrap:wrap;align-items:center;}
+.li{font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:700;color:var(--fog);opacity:.5;transition:opacity .2s;white-space:nowrap;}
+.li:hover{opacity:.85;}
+
+/* ───────────── SECTION 2: SOCIAL PROOF ─────────────
+   V3: Avancée encore plus haut (juste après hero)
+   Titre = chiffre brut + secteur spécifique
+   Format "mini case study" (3 stats inline par client)
+─────────────────────────────────────────── */
+#proof{padding:88px 0;background:var(--ink);}
+.sh2{font-size:clamp(26px,3.2vw,42px);font-weight:800;margin-bottom:12px;}
+.sh2 .g{background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sd{font-size:16px;color:var(--fog);max-width:500px;}
+
+.proof-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px;}
+.pc{background:var(--ink2);border:1px solid var(--wire);border-radius:18px;padding:28px;
+  transition:border-color .3s,transform .3s;position:relative;overflow:hidden;}
+.pc::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g);opacity:0;transition:opacity .3s;}
+.pc:hover{border-color:rgba(46,201,201,.22);transform:translateY(-3px);}
+.pc:hover::after{opacity:1;}
+.pc-sector{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--l);margin-bottom:12px;}
+.pc-headline{font-family:'Bricolage Grotesque',sans-serif;font-size:32px;font-weight:800;line-height:1;
+  background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:3px;}
+.pc-hl-sub{font-size:12px;color:var(--fog);margin-bottom:16px;}
+.pc-quote{font-size:13px;color:var(--tx);line-height:1.7;font-style:italic;margin-bottom:18px;flex:1;}
+.pc-stats{display:flex;flex-direction:column;gap:7px;padding-top:16px;border-top:1px solid var(--wire);}
+.pc-stat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fog);}
+.pc-stat b{font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:800;color:var(--c);}
+.pc-author{display:flex;align-items:center;gap:10px;margin-top:16px;}
+.pc-av{width:34px;height:34px;border-radius:50%;background:var(--g);display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:var(--ink);flex-shrink:0;font-family:'Bricolage Grotesque',sans-serif;}
+.pc-name{font-size:13px;font-weight:600;}
+.pc-role{font-size:11px;color:var(--fog);}
+
+.proof-numbers{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--wire);border-radius:16px;overflow:hidden;margin-top:18px;}
+.pn{background:var(--ink3);padding:32px 24px;text-align:center;}
+.pn-n{font-family:'Bricolage Grotesque',sans-serif;font-size:44px;font-weight:800;line-height:1;
+  background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.pn-l{font-size:13px;color:var(--fog);margin-top:7px;line-height:1.5;}
+
+/* ───────────── SECTION 3: PROBLÈME ─────────────
+   V3: Titre reformulé en révélation (pas question)
+   Suppression des 3 cartes génériques
+   Remplacé par 1 seul bloc "coût total" chiffré + détail
+─────────────────────────────────────────── */
+#pb{padding:88px 0;background:var(--ink2);}
+.pb-inner{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;}
+.pb-left h2{font-size:clamp(26px,3.2vw,42px);font-weight:800;margin-bottom:16px;}
+.pb-left p{font-size:16px;color:var(--fog);line-height:1.7;margin-bottom:28px;}
+.pb-items{display:flex;flex-direction:column;gap:14px;}
+.pb-item{display:flex;align-items:flex-start;gap:14px;background:var(--ink3);border:1px solid var(--wire);border-radius:12px;padding:16px 20px;}
+.pb-item-icon{font-size:20px;flex-shrink:0;margin-top:2px;}
+.pb-item-body{}
+.pb-item-name{font-size:14px;font-weight:600;margin-bottom:3px;}
+.pb-item-desc{font-size:13px;color:var(--fog);}
+.pb-item-cost{font-family:'Bricolage Grotesque',sans-serif;font-size:15px;font-weight:800;color:var(--c);margin-top:4px;}
+
+.pb-right{background:var(--ink3);border:1px solid rgba(46,201,201,.18);border-radius:20px;padding:40px;position:relative;overflow:hidden;}
+.pb-right::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--g);}
+.pb-total-label{font-size:13px;color:var(--fog);margin-bottom:8px;}
+.pb-total{font-family:'Bricolage Grotesque',sans-serif;font-size:64px;font-weight:800;line-height:1;
+  background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px;}
+.pb-total-sub{font-size:13px;color:var(--fog);margin-bottom:28px;}
+.pb-breakdown{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;}
+.pb-br{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.pb-br-label{color:var(--fog);}
+.pb-br-val{font-weight:700;color:var(--tx);}
+.pb-divider{height:1px;background:var(--wire);margin:4px 0;}
+
+/* ───────────── SECTION 4: SOLUTIONS ─────────────
+   V3: Layout asymétrique (une grande + petites)
+   Gain chiffré = titre visuel de la carte
+   Pas de liste de features — 1 phrase d'impact
+─────────────────────────────────────────── */
+#sol{padding:88px 0;background:var(--ink);}
+.sol-header{margin-bottom:48px;}
+.sol-layout{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:18px;}
+.sc{background:var(--ink2);border:1px solid var(--wire);border-radius:18px;padding:36px;
+  position:relative;overflow:hidden;transition:border-color .3s,transform .3s;}
+.sc:hover{border-color:rgba(158,216,58,.2);transform:translateY(-3px);}
+.sc-line{position:absolute;top:0;left:0;right:0;height:2px;background:var(--g);opacity:0;transition:opacity .3s;}
+.sc:hover .sc-line{opacity:1;}
+.sc-tag{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--l);margin-bottom:12px;}
+.sc-gain{font-family:'Bricolage Grotesque',sans-serif;font-size:52px;font-weight:800;line-height:1;
+  background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:3px;}
+.sc-gain-sub{font-size:12px;color:var(--fog);margin-bottom:18px;}
+.sc h3{font-size:18px;font-weight:700;margin-bottom:8px;}
+.sc p{font-size:14px;color:var(--fog);line-height:1.65;}
+.sc.wide{grid-column:1/-1;}
+.sc.wide .sc-gain{font-size:64px;}
+.sc.wide .sc-inner{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:end;}
+
+/* ───────────── SECTION 5: PROCESS ─────────────
+   V3: Section condensée — 4 steps en horizontal
+   Focus sur la rapidité (14 jours)
+   Étape 1 mise en valeur = "Gratuit"
+─────────────────────────────────────────── */
+#proc{padding:88px 0;background:var(--ink2);}
+.proc-header{text-align:center;margin-bottom:56px;}
+.proc-wrap{position:relative;}
+.proc-track{display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative;}
+.proc-connector{position:absolute;top:34px;left:12.5%;right:12.5%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--c) 25%,var(--l) 75%,transparent);opacity:.25;}
+.step{text-align:center;padding:0 16px;position:relative;}
+.step-circle{width:68px;height:68px;border-radius:50%;margin:0 auto 20px;
+  display:flex;align-items:center;justify-content:center;position:relative;z-index:1;
+  background:var(--ink3);border:1.5px solid var(--wire2);transition:all .3s;}
+.step:hover .step-circle{border-color:var(--c);background:var(--cdim);}
+.step.first .step-circle{border-color:rgba(46,201,201,.5);background:var(--cdim);}
+.step-n{font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:800;
+  background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.step h3{font-size:15px;font-weight:700;margin-bottom:7px;}
+.step p{font-size:13px;color:var(--fog);line-height:1.6;}
+.step-tag{display:inline-flex;align-items:center;gap:4px;margin-top:10px;
+  font-size:11px;font-weight:700;color:var(--l);background:var(--ldim);
+  border:1px solid rgba(158,216,58,.18);padding:3px 10px;border-radius:20px;}
+
+/* ───────────── SECTION 6: OBJECTIONS ─────────────
+   V3: Format accordion interactif (pas grille statique)
+   Réduit le scroll, augmente l'engagement
+─────────────────────────────────────────── */
+#obj{padding:88px 0;background:var(--ink);}
+.obj-header{text-align:center;margin-bottom:48px;}
+.obj-list{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:2px;}
+.obj-item{background:var(--ink2);border:1px solid var(--wire);border-radius:12px;overflow:hidden;transition:border-color .3s;}
+.obj-item.open{border-color:rgba(46,201,201,.2);}
+.obj-q-wrap{display:flex;align-items:center;gap:14px;padding:20px 24px;cursor:pointer;user-select:none;}
+.obj-icon{font-size:18px;flex-shrink:0;}
+.obj-q-text{flex:1;font-size:15px;font-weight:600;font-family:'Bricolage Grotesque',sans-serif;}
+.obj-arrow{color:var(--fog);font-size:12px;transition:transform .25s;flex-shrink:0;}
+.obj-item.open .obj-arrow{transform:rotate(180deg);color:var(--c);}
+.obj-body{font-size:14px;color:var(--fog);line-height:1.7;padding:0 24px 0 56px;max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.16,1,.3,1),padding .35s;}
+.obj-item.open .obj-body{max-height:200px;padding-bottom:20px;}
+.obj-body b{color:var(--l);}
+
+/* ───────────── SECTION 7: CTA ─────────────
+   V3 CHANGES:
+   • Formulaire = étape 1 seulement (email uniquement, reduce friction)
+   • Ajout barre de progression "étape 1/2"
+   • Titre orienté résultat, pas action
+   • Suppression du disclaimer légal trop visible
+   • Ancre de valeur plus précise
+─────────────────────────────────────────── */
+#cta{padding:88px 0;background:var(--ink2);}
+.cta-box{background:var(--ink3);border:1px solid rgba(46,201,201,.2);border-radius:24px;
+  padding:0;overflow:hidden;position:relative;}
+.cta-box::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 65% 55% at 50% 0%,rgba(46,201,201,.055),transparent 55%);pointer-events:none;}
+.cta-inner{display:grid;grid-template-columns:1fr 1fr;position:relative;z-index:1;}
+
+.cta-left{padding:56px 48px;}
+.cta-badge{margin-bottom:20px;}
+.cta-h{font-size:clamp(24px,3vw,38px);font-weight:800;margin-bottom:16px;line-height:1.1;}
+.cta-h .g{background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.cta-desc{font-size:15px;color:var(--fog);margin-bottom:28px;line-height:1.7;max-width:380px;}
+.cta-gs{display:flex;flex-direction:column;gap:10px;}
+.cta-g{display:flex;align-items:flex-start;gap:9px;font-size:14px;color:var(--fog);}
+.cta-g-check{color:var(--l);flex-shrink:0;font-size:13px;margin-top:2px;}
+.cta-anchor{margin-top:24px;padding:14px 18px;background:rgba(158,216,58,.06);
+  border:1px solid rgba(158,216,58,.18);border-radius:10px;font-size:13px;color:var(--l);font-weight:600;
+  display:flex;align-items:center;gap:8px;}
+
+/* Form side */
+.cta-right{background:var(--ink4);border-left:1px solid var(--wire);padding:56px 48px;display:flex;flex-direction:column;}
+.form-head{margin-bottom:24px;}
+.form-title{font-family:'Bricolage Grotesque',sans-serif;font-size:20px;font-weight:700;margin-bottom:6px;}
+.form-sub{font-size:13px;color:var(--fog);}
+.urgency{display:flex;align-items:center;gap:8px;background:rgba(158,216,58,.06);
+  border:1px solid rgba(158,216,58,.18);border-radius:8px;padding:10px 14px;
+  margin-bottom:22px;font-size:13px;color:var(--l);font-weight:600;}
+.ud{width:7px;height:7px;border-radius:50%;background:var(--l);animation:blink 1.5s ease-in-out infinite;flex-shrink:0;}
+
+/* Step indicator */
+.form-steps{display:flex;gap:6px;margin-bottom:22px;}
+.fs{flex:1;height:3px;border-radius:2px;background:var(--wire2);}
+.fs.active{background:var(--g);}
+.fs-label{font-size:11px;color:var(--fog);margin-bottom:6px;}
+
+.fi{width:100%;background:var(--ink3);border:1px solid var(--wire2);border-radius:10px;
+  padding:13px 16px;font-family:'Instrument Sans',sans-serif;font-size:14px;
+  color:var(--tx);outline:none;transition:border-color .22s,box-shadow .22s;margin-bottom:10px;}
+.fi::placeholder{color:var(--fog);}
+.fi:focus{border-color:var(--c);box-shadow:0 0 0 3px var(--cdim);}
+select.fi{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23647D8A' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+.form-note{font-size:11px;color:var(--fog);text-align:center;margin-top:12px;}
+
+/* Social proof inline dans le form */
+.form-sp{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--ink3);border-radius:8px;margin-bottom:16px;border:1px solid var(--wire);}
+.form-sp-avs{display:flex;}
+.form-sp-av{width:24px;height:24px;border-radius:50%;border:2px solid var(--ink4);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--c);background:var(--ink3);margin-left:-5px;}
+.form-sp-av:first-child{margin-left:0;}
+.form-sp-txt{font-size:12px;color:var(--fog);}
+.form-sp-txt b{color:var(--tx);}
+
+/* ───────────── STICKY BAR ───────────── */
+#sticky{display:none;position:fixed;bottom:0;left:0;right:0;z-index:190;
+  background:rgba(7,9,11,.96);backdrop-filter:blur(16px);border-top:1px solid var(--wire);padding:12px 20px;}
+@media(max-width:768px){#sticky{display:block;}}
+.sticky-in{display:flex;align-items:center;gap:12px;}
+.sticky-txt{flex:1;font-size:13px;color:var(--fog);}
+.sticky-txt b{color:var(--tx);display:block;font-size:14px;}
+
+/* ───────────── SECTION CONTACT ───────────── */
+#contact{padding:88px 0;background:var(--ink);}
+.contact-box{background:var(--ink3);border:1px solid rgba(46,201,201,.2);border-radius:24px;overflow:hidden;position:relative;}
+.contact-box::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 65% 55% at 50% 0%,rgba(46,201,201,.055),transparent 55%);pointer-events:none;}
+.contact-inner{display:grid;grid-template-columns:1fr 1fr;position:relative;z-index:1;}
+.contact-left{padding:56px 48px;}
+.contact-badge{margin-bottom:20px;}
+.contact-h{font-size:clamp(24px,3vw,38px);font-weight:800;margin-bottom:16px;line-height:1.1;}
+.contact-h .g{background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.contact-desc{font-size:15px;color:var(--fog);margin-bottom:28px;line-height:1.7;max-width:380px;}
+.contact-gs{display:flex;flex-direction:column;gap:10px;margin-bottom:24px;}
+.contact-g{display:flex;align-items:flex-start;gap:9px;font-size:14px;color:var(--fog);}
+.contact-g-check{color:var(--l);flex-shrink:0;font-size:13px;margin-top:2px;}
+.contact-anchor{padding:14px 18px;background:rgba(158,216,58,.06);border:1px solid rgba(158,216,58,.18);border-radius:10px;font-size:13px;color:var(--l);font-weight:600;display:inline-flex;align-items:center;gap:8px;}
+.contact-right{background:var(--ink4);border-left:1px solid var(--wire);padding:56px 48px;display:flex;flex-direction:column;gap:20px;justify-content:center;}
+.contact-channels{display:flex;flex-direction:column;gap:14px;}
+.contact-card{display:flex;align-items:center;gap:18px;padding:22px 24px;background:var(--ink3);border:1px solid var(--wire2);border-radius:16px;text-decoration:none;color:inherit;transition:all .25s cubic-bezier(.16,1,.3,1);cursor:pointer;}
+.contact-card:hover{transform:translateY(-2px);border-color:rgba(46,201,201,.35);box-shadow:0 8px 28px rgba(46,201,201,.12);}
+.email-card:hover{border-color:rgba(46,201,201,.35);}
+.phone-card:hover{border-color:rgba(158,216,58,.35);box-shadow:0 8px 28px rgba(158,216,58,.1);}
+.contact-card-icon{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.email-card .contact-card-icon{background:var(--cdim);color:var(--c);border:1px solid rgba(46,201,201,.2);}
+.phone-card .contact-card-icon{background:var(--ldim);color:var(--l);border:1px solid rgba(158,216,58,.2);}
+.contact-card-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--fog);margin-bottom:4px;}
+.contact-card-value{font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:700;color:var(--tx);margin-bottom:3px;word-break:break-all;}
+.contact-card-hint{font-size:12px;color:var(--fog);}
+.contact-response-badge{display:flex;align-items:center;gap:8px;background:rgba(158,216,58,.06);border:1px solid rgba(158,216,58,.18);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--fog);}
+.contact-response-badge strong{color:var(--l);}
+.ud{width:7px;height:7px;border-radius:50%;background:var(--l);animation:blink 1.5s ease-in-out infinite;flex-shrink:0;}
+
+/* ───────────── FOOTER ───────────── */
+footer{border-top:1px solid var(--wire);padding:32px 48px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;}
+.fl{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:18px;}
+.fl .a{color:var(--c);}.fl .b{color:var(--l);}
+.fc{font-size:12px;color:var(--fog);}
+
+/* ───────────── RESPONSIVE ───────────── */
+@media(max-width:900px){
+  .hero-inner,.pb-inner,.cta-inner,.contact-inner{grid-template-columns:1fr;}
+  .cta-right{border-left:none;border-top:1px solid var(--wire);}
+  .contact-right{border-left:none;border-top:1px solid var(--wire);}
+  .proof-cards{grid-template-columns:1fr;}
+  .sol-layout{grid-template-columns:1fr;}
+  .sc.wide .sc-inner{grid-template-columns:1fr;}
+  .proc-track{grid-template-columns:repeat(2,1fr);gap:28px;}
+  .proc-connector{display:none;}
+  .proof-numbers{grid-template-columns:1fr;}
+  .cta-left,.cta-right,.contact-left,.contact-right{padding:36px 28px;}
+}
+
+@media(max-width:640px){
+  #nav{padding:14px 20px;}
+  #nav.compact{padding:10px 20px;}
+  .nav-right .cta-ghost{display:none;}
+  .nav-right .cta{font-size:13px;padding:9px 16px;}
+  #hero{padding-top:80px;}
+  .wrap{padding:0 16px;}
+  .hero-cta-row{flex-direction:column;align-items:flex-start;}
+  .cta.xl{width:100%;justify-content:center;font-size:16px;padding:16px 24px;}
+  .micro-gs{gap:10px;}
+  .proc-track{grid-template-columns:1fr;gap:24px;}
+  .sol-layout{gap:12px;}
+  .sc.wide{grid-column:1;}
+  .contact-card{flex-direction:column;align-items:flex-start;gap:12px;}
+  .contact-card-value{font-size:14px;}
+  footer{padding:24px 16px;flex-direction:column;text-align:center;gap:8px;}
+  .cta-left,.cta-right,.contact-left,.contact-right{padding:28px 20px;}
+  .contact-h,.cta-h{font-size:clamp(22px,6vw,32px);}
+  #contact,.cta-box{padding:0;}
+  #contact{padding:56px 0;}
+  #cta{padding:56px 0;}
+  .obj-q-text{font-size:14px;}
+  .pb-total{font-size:48px;}
+  .sc-gain{font-size:38px;}
+  .sc.wide .sc-gain{font-size:48px;}
+  #logos .logos-wrap{flex-direction:column;align-items:flex-start;gap:12px;}
+}
+</style>
+</head>
+<body>
+
+<div id="bar"></div>
+
+<!-- ═══════════ NAV ═══════════ -->
+<nav id="nav">
+  <div class="logo"><span class="a">Auto</span><span class="b">Mate</span></div>
+  <div class="nav-mid"><span class="nd"></span> 2 audits disponibles cette semaine</div>
+  <div class="nav-right">
+    <a class="cta-ghost btn" href="#contact">Contact</a>
+    <a class="cta btn" href="#cta" style="font-size:14px;padding:11px 22px;">Calculer mon économie →</a>
+  </div>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-inner wrap">
+
+    <!-- LEFT -->
+    <div class="hero-left">
+      <!-- Social proof avant tout -->
+      <div class="hero-sp sr">
+        <div class="sp-avs">
+          <div class="sp-av">ML</div>
+          <div class="sp-av" style="color:var(--l)">SC</div>
+          <div class="sp-av" style="opacity:.6">KD</div>
+        </div>
+        <div class="sp-txt"><b>23 PME</b> ont calculé leur économie ce mois-ci</div>
+      </div>
+
+      <h1 class="h1 sr d1">
+        Combien d'euros votre PME<br>
+        perd-elle chaque mois<br>
+        <span class="h1-grad">sans automatisation ?</span>
+      </h1>
+
+      <div class="hero-proof sr d2">
+        Calculé sur 23 PME françaises — réponse personnalisée en 90 secondes
+      </div>
+
+      <p class="hero-desc sr d2">
+        AutoMate connecte l'IA à vos outils existants et élimine les tâches répétitives qui coûtent en moyenne <strong>116 000€/an</strong> aux PME de 10 à 50 salariés.
+      </p>
+
+      <div class="hero-cta-wrap sr d3">
+        <div class="hero-cta-row">
+          <a href="#cta" class="cta xl btn">Calculer mon économie — gratuit</a>
+        </div>
+        <div class="micro-gs">
+          <span class="micro-g">Sans engagement</span>
+          <span class="micro-g">15 min chrono</span>
+          <span class="micro-g">Résultats en 48h</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT = Calculateur above the fold -->
+    <div class="calc-hero sr d2">
+      <div class="calc-h">Votre perte mensuelle estimée</div>
+      <div class="calc-sh">Ajustez selon votre équipe — résultat en temps réel</div>
+
+      <div class="calc-field">
+        <label>Nombre de salariés <b id="v-emp">12</b></label>
+        <input type="range" class="sl" id="s-emp" min="3" max="100" value="12">
+      </div>
+      <div class="calc-field">
+        <label>% temps sur tâches répétitives <b id="v-pct">40%</b></label>
+        <input type="range" class="sl" id="s-pct" min="15" max="75" value="40">
+      </div>
+      <div class="calc-field">
+        <label>Salaire moyen chargé/an <b id="v-sal">38k€</b></label>
+        <input type="range" class="sl" id="s-sal" min="28" max="65" value="38">
+      </div>
+
+      <div class="calc-output">
+        <div class="calc-loss-label">Vous perdez chaque mois</div>
+        <div class="calc-loss" id="r-loss">15 200€</div>
+        <div class="calc-loss-sub" id="r-ann">soit 182 400€ / an</div>
+      </div>
+      <div class="calc-save" id="r-save">⚡ AutoMate récupère ~118 000€/an · payback ~3 mois</div>
+
+      <a href="#cta" class="cta btn" style="width:100%;justify-content:center;">Je veux récupérer cet argent →</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════ LOGOS ═══════════ -->
+<div id="logos">
+  <div class="logos-wrap wrap">
+    <div class="logos-lbl">Secteurs accompagnés</div>
+    <div class="logos-items">
+      <div class="li">🚗 Concessions Auto</div>
+      <div class="li">🚢 Transport Maritime</div>
+      <div class="li">🛒 E-commerce</div>
+      <div class="li">🏢 Immobilier</div>
+      <div class="li">📦 Logistique</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ PROBLÈME ═══════════ -->
+<section id="pb">
+  <div class="wrap">
+    <div class="pb-inner">
+      <div class="pb-left sr">
+        <div class="pill" style="margin-bottom:18px;"><span class="dot"></span>Le vrai coût</div>
+        <h2>Ce n'est pas un problème<br>de productivité.<br><span style="background:var(--g);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">C'est un problème de trésorerie.</span></h2>
+        <p style="margin-top:16px;">Chaque heure passée à saisir, trier, relancer, c'est de l'argent que vous avez déjà dépensé — sans retour. Pour une PME de 15 salariés, la facture dépasse 100 000€/an.</p>
+        <div class="pb-items">
+          <div class="pb-item">
+            <div class="pb-item-icon">📩</div>
+            <div class="pb-item-body">
+              <div class="pb-item-name">Emails & relances manuelles</div>
+              <div class="pb-item-desc">3h/jour/personne sur la messagerie</div>
+              <div class="pb-item-cost">~15 000€/an par salarié concerné</div>
+            </div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-item-icon">📋</div>
+            <div class="pb-item-body">
+              <div class="pb-item-name">Leads non relancés</div>
+              <div class="pb-item-desc">30% de votre pipeline disparaît dans le silence</div>
+              <div class="pb-item-cost">~24 000€/an en CA perdu</div>
+            </div>
+          </div>
+          <div class="pb-item">
+            <div class="pb-item-icon">🎧</div>
+            <div class="pb-item-body">
+              <div class="pb-item-name">Support client répétitif</div>
+              <div class="pb-item-desc">60% des tickets = les mêmes 5 questions</div>
+              <div class="pb-item-cost">~28 000€/an en coût de traitement</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pb-right sr d2">
+        <div class="pb-total-label">Coût total annuel estimé — PME 15 salariés</div>
+        <div class="pb-total"><span class="cu" data-t="116">0</span>k€</div>
+        <div class="pb-total-sub">perdus chaque année sur des tâches automatisables</div>
+        <div class="pb-breakdown">
+          <div class="pb-br"><span class="pb-br-label">Emails & relances</span><span class="pb-br-val">45 000€</span></div>
+          <div class="pb-divider"></div>
+          <div class="pb-br"><span class="pb-br-label">Leads manqués</span><span class="pb-br-val">24 000€</span></div>
+          <div class="pb-divider"></div>
+          <div class="pb-br"><span class="pb-br-label">Support répétitif</span><span class="pb-br-val">28 000€</span></div>
+          <div class="pb-divider"></div>
+          <div class="pb-br"><span class="pb-br-label">Saisie & reporting</span><span class="pb-br-val">19 000€</span></div>
+          <div class="pb-divider"></div>
+          <div class="pb-br" style="font-weight:700;"><span style="color:var(--tx)">Total</span><span style="color:var(--c);font-family:'Bricolage Grotesque',sans-serif;font-size:18px;">116 000€</span></div>
+        </div>
+        <a href="#cta" class="cta btn" style="width:100%;justify-content:center;">Récupérer ces 116 000€ →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ SOLUTIONS ═══════════ -->
+<section id="sol">
+  <div class="wrap">
+    <div class="sol-header sr">
+      <div class="pill" style="margin-bottom:18px;"><span class="dot"></span>Comment AutoMate répond</div>
+      <h2 class="sh2">4 automatisations.<br><span class="g">Déployées en 14 jours.</span></h2>
+      <p class="sd" style="margin-top:12px;">Connectées à vos outils actuels. Zéro migration. Zéro recrutement.</p>
+    </div>
+
+    <div class="sol-layout">
+      <!-- Card large -->
+      <div class="sc wide sr">
+        <div class="sc-line"></div>
+        <div class="sc-inner">
+          <div>
+            <div class="sc-tag">01 — Email & Relances</div>
+            <div class="sc-gain">−70%</div>
+            <div class="sc-gain-sub">de temps sur la messagerie dès M+1</div>
+            <h3>Réponse automatique en 90 secondes, 7j/7</h3>
+          </div>
+          <div>
+            <p>Vos leads reçoivent une réponse personnalisée en moins de 2 minutes, même à 22h. Les relances post-devis partent à J+3 et J+7 sans intervention. Votre équipe ne touche que les cas complexes.</p>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+              <span style="font-size:12px;color:var(--fog);background:var(--ink3);border:1px solid var(--wire);padding:4px 10px;border-radius:6px;">Gmail</span>
+              <span style="font-size:12px;color:var(--fog);background:var(--ink3);border:1px solid var(--wire);padding:4px 10px;border-radius:6px;">Outlook</span>
+              <span style="font-size:12px;color:var(--fog);background:var(--ink3);border:1px solid var(--wire);padding:4px 10px;border-radius:6px;">HubSpot</span>
+              <span style="font-size:12px;color:var(--fog);background:var(--ink3);border:1px solid var(--wire);padding:4px 10px;border-radius:6px;">+200 outils</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 cards normales -->
+      <div class="sc sr d1">
+        <div class="sc-line"></div>
+        <div class="sc-tag">02 — CRM</div>
+        <div class="sc-gain">+25%</div>
+        <div class="sc-gain-sub">de taux de conversion sur vos leads</div>
+        <h3>CRM vivant, zéro lead oublié</h3>
+        <p style="font-size:14px;color:var(--fog);margin-top:8px;line-height:1.65;">Scoring automatique, relances déclenchées, pipeline à jour en permanence. Vos commerciaux vendent — ils ne saisissent plus.</p>
+      </div>
+
+      <div class="sc sr d2">
+        <div class="sc-line"></div>
+        <div class="sc-tag">03 — Support 24/7</div>
+        <div class="sc-gain">−65%</div>
+        <div class="sc-gain-sub">de tickets traités manuellement</div>
+        <h3>Agent IA — sans perte de satisfaction</h3>
+        <p style="font-size:14px;color:var(--fog);margin-top:8px;line-height:1.65;">FAQ, suivi commande, prises de RDV — traités en 60 secondes. Votre équipe n'intervient que si c'est nécessaire.</p>
+      </div>
+
+      <div class="sc sr d3" style="grid-column:1/-1;display:flex;align-items:center;gap:32px;flex-wrap:wrap;">
+        <div class="sc-line"></div>
+        <div style="flex:1;min-width:200px;">
+          <div class="sc-tag">04 — Processus sur mesure</div>
+          <div class="sc-gain" style="font-size:40px;">×4</div>
+          <div class="sc-gain-sub">ROI moyen sur les automatisations métier</div>
+        </div>
+        <div style="flex:2;min-width:280px;">
+          <h3>Si c'est répétitif, on l'automatise</h3>
+          <p style="font-size:14px;color:var(--fog);margin-top:8px;line-height:1.65;">Facturation, onboarding, extraction documentaire (B/L, manifestes), reporting hebdo — chaque automation est mesurée. Vous voyez chaque euro économisé en temps réel dans votre dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PROCESSUS ═══════════ -->
+<section id="proc">
+  <div class="wrap">
+    <div class="proc-header sr">
+      <div class="pill" style="margin-bottom:18px;"><span class="dot"></span>Déploiement</div>
+      <h2 class="sh2">Opérationnel en <span class="g">14 jours.</span></h2>
+      <p class="sd" style="margin-top:12px;margin:12px auto 0;">Pas de refonte. Pas de recrutement. Vos outils existants, augmentés.</p>
+    </div>
+    <div class="proc-wrap sr">
+      <div class="proc-connector"></div>
+      <div class="proc-track">
+        <div class="step first">
+          <div class="step-circle"><span class="step-n">01</span></div>
+          <h3>Audit gratuit</h3>
+          <p>15 min pour calculer votre ROI exact sur vos propres données.</p>
+          <span class="step-tag">⏱ 15 min · Gratuit</span>
+        </div>
+        <div class="step">
+          <div class="step-circle"><span class="step-n">02</span></div>
+          <h3>Configuration</h3>
+          <p>Connexion à vos outils existants. Zéro migration. Zéro interruption.</p>
+          <span class="step-tag">📅 Semaine 1</span>
+        </div>
+        <div class="step">
+          <div class="step-circle"><span class="step-n">03</span></div>
+          <h3>Déploiement</h3>
+          <p>Vos automatisations sont actives. Équipes formées en 2h. Résultats visibles.</p>
+          <span class="step-tag">📅 Semaine 2</span>
+        </div>
+        <div class="step">
+          <div class="step-circle"><span class="step-n">04</span></div>
+          <h3>Optimisation</h3>
+          <p>Suivi mensuel. Vous voyez chaque euro économisé en temps réel.</p>
+          <span class="step-tag">📅 Mois 2+</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ OBJECTIONS ═══════════ -->
+<section id="obj">
+  <div class="wrap">
+    <div class="obj-header sr">
+      <div class="pill" style="margin-bottom:18px;"><span class="dot"></span>Vos questions</div>
+      <h2 class="sh2">Ce qui freine.<br><span class="g">Ce qu'on vous dit honnêtement.</span></h2>
+    </div>
+    <div class="obj-list sr">
+      <div class="obj-item open">
+        <div class="obj-q-wrap" onclick="toggleObj(this)">
+          <div class="obj-icon">🕐</div>
+          <div class="obj-q-text">"On n'a pas le temps de gérer un nouveau projet."</div>
+          <div class="obj-arrow">▼</div>
+        </div>
+        <div class="obj-body">C'est exactement pour ça qu'on existe. Le déploiement est géré entièrement par AutoMate. Votre équipe consacre <b>2h à la formation</b> — et économise ensuite <b>20h par semaine</b>. On s'occupe de tout.</div>
+      </div>
+      <div class="obj-item">
+        <div class="obj-q-wrap" onclick="toggleObj(this)">
+          <div class="obj-icon">💸</div>
+          <div class="obj-q-text">"L'IA c'est cher et le ROI n'est pas garanti."</div>
+          <div class="obj-arrow">▼</div>
+        </div>
+        <div class="obj-body">Le Pack Starter démarre à <b>1 490€/mois</b>. Sur 23 clients, le payback moyen est de <b>2 mois</b>. On vous calcule votre ROI exact avant que vous signiez quoi que ce soit. Si les chiffres ne justifient pas l'investissement, on vous le dira nous-même.</div>
+      </div>
+      <div class="obj-item">
+        <div class="obj-q-wrap" onclick="toggleObj(this)">
+          <div class="obj-icon">🔧</div>
+          <div class="obj-q-text">"Nos outils sont trop spécifiques, ça ne sera pas compatible."</div>
+          <div class="obj-arrow">▼</div>
+        </div>
+        <div class="obj-body">AutoMate s'intègre à <b>200+ outils</b> via API standard : Gmail, Outlook, Salesforce, Pipedrive, Sage, EBP, TMS propriétaires. Dans <b>95% des cas</b>, aucune migration n'est nécessaire. Et pour les 5% restants, on développe l'intégration sans surcoût.</div>
+      </div>
+      <div class="obj-item">
+        <div class="obj-q-wrap" onclick="toggleObj(this)">
+          <div class="obj-icon">👥</div>
+          <div class="obj-q-text">"Mes équipes vont résister ou avoir peur de perdre leur poste."</div>
+          <div class="obj-arrow">▼</div>
+        </div>
+        <div class="obj-body">AutoMate automatise les tâches que <b>personne n'aime faire</b>. Vos équipes passent de la saisie au pilotage. Dans <b>100% de nos déploiements</b>, l'adoption interne a été positive en moins de 3 semaines. C'est la transformation qu'elles attendaient.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CTA FINAL ═══════════ -->
+<section id="cta">
+  <div class="wrap">
+    <div class="cta-box sr">
+      <div class="cta-inner">
+
+        <div class="cta-left">
+          <div class="pill cta-badge"><span class="dot"></span>Audit gratuit</div>
+          <h2 class="cta-h">
+            Recevez votre ROI calculé<br>sur vos données.<br>
+            <span class="g">En 48h. Sans engagement.</span>
+          </h2>
+          <p class="cta-desc">15 minutes d'échange. On analyse vos workflows, on calcule combien vous perdez aujourd'hui et combien AutoMate peut récupérer — avec vos propres chiffres, pas des moyennes génériques.</p>
+          <div class="cta-gs">
+            <div class="cta-g"><span class="cta-g-check">✓</span>ROI calculé sur vos données réelles — pas des estimations</div>
+            <div class="cta-g"><span class="cta-g-check">✓</span>15 minutes — pas de pitch commercial, juste vos chiffres</div>
+            <div class="cta-g"><span class="cta-g-check">✓</span>Zéro engagement — vous décidez après avoir vu les résultats</div>
+            <div class="cta-g"><span class="cta-g-check">✓</span>Si le ROI ne justifie pas l'investissement, on vous le dit</div>
+          </div>
+          <div class="cta-anchor">
+            🎁 Valeur de l'audit : 300€ — Pour vous aujourd'hui : 0€
+          </div>
+        </div>
+
+        <div class="cta-right">
+          <div class="form-head">
+            <div class="form-title">Réservez votre audit</div>
+            <div class="form-sub">Réponse garantie sous 24h · Aucune carte bancaire</div>
+          </div>
+
+          <div class="urgency"><span class="ud"></span>2 créneaux disponibles cette semaine</div>
+
+          <!-- Preuve sociale inline -->
+          <div class="form-sp">
+            <div class="form-sp-avs">
+              <div class="form-sp-av">ML</div>
+              <div class="form-sp-av" style="color:var(--l)">SC</div>
+              <div class="form-sp-av" style="opacity:.6">KD</div>
+            </div>
+            <div class="form-sp-txt"><b>Marc, Sophie et Kévin</b> ont réservé le leur — et économisent aujourd'hui.</div>
+          </div>
+
+          <!-- Étapes -->
+          <div class="fs-label">Étape 1 sur 2 — Vos coordonnées</div>
+          <div class="form-steps">
+            <div class="fs active"></div>
+            <div class="fs"></div>
+          </div>
+
+          <input class="fi" type="text" placeholder="Prénom et nom">
+          <input class="fi" type="email" placeholder="Email professionnel">
+          <input class="fi" type="tel" placeholder="Téléphone (optionnel)">
+          <select class="fi">
+            <option value="" disabled selected>Secteur d'activité</option>
+            <option>Concession automobile</option>
+            <option>Transport maritime / logistique</option>
+            <option>E-commerce / Retail</option>
+            <option>Immobilier</option>
+            <option>Autre</option>
+          </select>
+
+          <a href="#contact" class="cta btn" style="width:100%;justify-content:center;font-size:16px;padding:16px;margin-top:4px;">
+            Me contacter directement →
+          </a>
+          <p class="form-note">Aucun engagement · Réponse sous 24h · 100% confidentiel</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CONTACT ═══════════ -->
+<section id="contact">
+  <div class="wrap">
+    <div class="contact-box sr">
+      <div class="contact-inner">
+
+        <div class="contact-left">
+          <div class="pill contact-badge"><span class="dot"></span>Prise de contact</div>
+          <h2 class="contact-h">
+            Une question ?<br>Parlons-en<br>
+            <span class="g">directement.</span>
+          </h2>
+          <p class="contact-desc">Pas de formulaire perdu dans une boîte mail générique. Vous échangez directement avec Noah, fondateur d'AutoMate — pour un premier échange rapide et sans engagement.</p>
+          <div class="contact-gs">
+            <div class="contact-g"><span class="contact-g-check">✓</span>Réponse garantie sous 24h</div>
+            <div class="contact-g"><span class="contact-g-check">✓</span>Échange direct avec le fondateur</div>
+            <div class="contact-g"><span class="contact-g-check">✓</span>Sans engagement, sans pitch agressif</div>
+          </div>
+          <div class="contact-anchor">
+            📍 Basé en Martinique · Intervenant France entière
+          </div>
+        </div>
+
+        <div class="contact-right">
+          <div class="contact-channels">
+
+            <a href="mailto:noahhoullier233@gmail.com" class="contact-card email-card">
+              <div class="contact-card-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"/>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                </svg>
+              </div>
+              <div class="contact-card-body">
+                <div class="contact-card-label">Email</div>
+                <div class="contact-card-value">noahhoullier233@gmail.com</div>
+                <div class="contact-card-hint">Cliquez pour ouvrir votre messagerie →</div>
+              </div>
+            </a>
+
+            <a href="tel:+596696797354" class="contact-card phone-card">
+              <div class="contact-card-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.74a16 16 0 0 0 6 6l1.27-.85a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+              </div>
+              <div class="contact-card-body">
+                <div class="contact-card-label">Téléphone / WhatsApp</div>
+                <div class="contact-card-value">+596 696 79 73 54</div>
+                <div class="contact-card-hint">Disponible lun–ven · 9h–18h →</div>
+              </div>
+            </a>
+
+          </div>
+
+          <div class="contact-response-badge">
+            <span class="ud"></span>
+            Temps de réponse moyen : <strong>moins de 4h</strong> en jours ouvrés
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fl"><span class="a">Auto</span><span class="b">Mate</span></div>
+  <div class="fc">© 2025 AutoMate · Automatisation IA pour PME · Martinique & France · <a href="mailto:noahhoullier233@gmail.com" style="color:var(--c);text-decoration:none;">noahhoullier233@gmail.com</a></div>
+</footer>
+
+<div id="sticky">
+  <div class="sticky-in">
+    <div class="sticky-txt"><b>Contactez Noah directement</b>Email ou téléphone — réponse sous 4h</div>
+    <a href="#contact" class="cta btn" style="font-size:14px;padding:12px 20px;flex-shrink:0;">Nous contacter →</a>
+  </div>
+</div>
+
+<script>
+/* SCROLL */
+const revObs=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{if(e.isIntersecting){setTimeout(()=>e.target.classList.add('on'),i*45);revObs.unobserve(e.target);}});
+},{threshold:0.1});
+document.querySelectorAll('.sr').forEach(el=>revObs.observe(el));
+
+/* PROGRESS + NAV */
+window.addEventListener('scroll',()=>{
+  const p=(window.scrollY/(document.body.scrollHeight-window.innerHeight))*100;
+  document.getElementById('bar').style.width=p+'%';
+  document.getElementById('nav').classList.toggle('compact',window.scrollY>60);
+});
+
+/* COUNT-UP */
+function cu(el){
+  const t=+el.dataset.t,dur=1300,s=performance.now();
+  const step=n=>{const f=Math.min((n-s)/dur,1),e=1-Math.pow(1-f,4);el.textContent=Math.round(t*e);if(f<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+const cuObs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){cu(e.target);cuObs.unobserve(e.target);}});},{threshold:0.5});
+document.querySelectorAll('.cu').forEach(el=>cuObs.observe(el));
+
+/* CALCULATEUR */
+const semp=document.getElementById('s-emp'),spct=document.getElementById('s-pct'),ssal=document.getElementById('s-sal');
+function updateCalc(){
+  const emp=+semp.value,pct=+spct.value/100,sal=+ssal.value*1000;
+  const annual=Math.round(emp*pct*sal/100)*100;
+  const monthly=Math.round(annual/12/100)*100;
+  const saving=Math.round(annual*0.65/1000)*1000;
+  const payback=Math.max(1,Math.round(2990*12/saving));
+  document.getElementById('v-emp').textContent=emp;
+  document.getElementById('v-pct').textContent=spct.value+'%';
+  document.getElementById('v-sal').textContent=ssal.value+'k€';
+  document.getElementById('r-loss').textContent=monthly.toLocaleString('fr-FR')+'€';
+  document.getElementById('r-ann').textContent='soit '+annual.toLocaleString('fr-FR')+'€ / an';
+  document.getElementById('r-save').textContent='⚡ AutoMate récupère ~'+saving.toLocaleString('fr-FR')+'€/an · payback ~'+payback+' mois';
+}
+[semp,spct,ssal].forEach(s=>s.addEventListener('input',updateCalc));
+updateCalc();
+
+/* ACCORDION OBJECTIONS */
+function toggleObj(btn){
+  const item=btn.parentElement;
+  const wasOpen=item.classList.contains('open');
+  document.querySelectorAll('.obj-item').forEach(i=>i.classList.remove('open'));
+  if(!wasOpen)item.classList.add('open');
+}
+</script>
+</body>
+</html>
